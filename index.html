@@ -1,0 +1,1647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CreditSense AI — Risk Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0a0b0f;
+    --surface: #111318;
+    --surface2: #181c24;
+    --surface3: #1e2330;
+    --border: rgba(255,255,255,0.06);
+    --border2: rgba(255,255,255,0.10);
+    --text: #e8ecf4;
+    --text-muted: #6b7380;
+    --text-dim: #3a4050;
+    --accent: #4f7fff;
+    --accent2: #7c3aed;
+    --accent-glow: rgba(79,127,255,0.15);
+    --green: #10b981;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+    --red-dark: #7f1d1d;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+    --display: 'Syne', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(79,127,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,127,255,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* NAV */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,11,15,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--display);
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .nav-logo .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .nav-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+  }
+
+  .nav-tab {
+    padding: 6px 18px;
+    border-radius: 7px;
+    font-family: var(--sans);
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+
+  .nav-tab.active {
+    background: var(--accent);
+    color: white;
+    box-shadow: 0 2px 12px rgba(79,127,255,0.4);
+  }
+
+  .nav-tab:not(.active):hover { color: var(--text); }
+
+  .nav-badge {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    padding: 3px 8px;
+    background: rgba(16,185,129,0.15);
+    color: var(--green);
+    border: 1px solid rgba(16,185,129,0.2);
+    border-radius: 100px;
+  }
+
+  /* MAIN */
+  main {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 2rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* PAGES */
+  .page { display: none; }
+  .page.active { display: block; animation: fadeUp 0.4s ease; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* PAGE HEADER */
+  .page-header {
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .page-header h1 {
+    font-family: var(--display);
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    margin-bottom: 0.4rem;
+  }
+
+  .page-header p {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    padding: 3px 10px;
+    border-radius: 100px;
+    border: 1px solid var(--border2);
+    background: var(--surface2);
+    color: var(--text-muted);
+    margin-bottom: 0.8rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  /* DASHBOARD GRID */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.4rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .stat-card:hover { border-color: var(--border2); }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .stat-card:hover::before { opacity: 1; }
+
+  .stat-label {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.6rem;
+  }
+
+  .stat-value {
+    font-family: var(--display);
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    margin-bottom: 0.3rem;
+  }
+
+  .stat-sub {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  .stat-icon {
+    position: absolute;
+    right: 1.2rem;
+    top: 1.2rem;
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    background: var(--surface2);
+  }
+
+  /* GRID LAYOUTS */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1.2rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.4rem;
+  }
+
+  .card-title {
+    font-family: var(--display);
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin-bottom: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+  }
+
+  .card-title span {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    padding: 2px 7px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  /* MODEL COMPARISON TABLE */
+  .model-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .model-table th {
+    text-align: left;
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 0 0 0.8rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .model-table td {
+    padding: 0.8rem 0;
+    font-size: 0.85rem;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+  }
+
+  .model-table tr:last-child td { border-bottom: none; }
+
+  .model-name {
+    font-family: var(--sans) !important;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .best-badge {
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    padding: 2px 6px;
+    background: rgba(79,127,255,0.15);
+    color: var(--accent);
+    border: 1px solid rgba(79,127,255,0.2);
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  /* BAR */
+  .bar-container {
+    margin-bottom: 0.9rem;
+  }
+
+  .bar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.4rem;
+    font-size: 0.8rem;
+  }
+
+  .bar-name { color: var(--text); font-weight: 500; }
+  .bar-val { font-family: var(--mono); color: var(--accent); font-size: 0.75rem; }
+
+  .bar-track {
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 100px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* CONFUSION MATRIX */
+  .cm-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    max-width: 260px;
+    margin: 0 auto;
+  }
+
+  .cm-cell {
+    aspect-ratio: 1;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .cm-cell .cm-val {
+    font-family: var(--display);
+    font-size: 1.8rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .cm-cell .cm-label {
+    font-size: 0.6rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    opacity: 0.7;
+  }
+
+  .cm-tp { background: rgba(16,185,129,0.15); color: var(--green); }
+  .cm-tn { background: rgba(79,127,255,0.15); color: var(--accent); }
+  .cm-fp { background: rgba(245,158,11,0.15); color: var(--yellow); }
+  .cm-fn { background: rgba(239,68,68,0.15); color: var(--red); }
+
+  /* ROC CURVE */
+  #rocCanvas {
+    width: 100%;
+    border-radius: 8px;
+    background: var(--surface2);
+  }
+
+  /* =========================================
+     PREDICT PAGE
+  ========================================= */
+  .predict-layout {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 1.5rem;
+  }
+
+  .form-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.8rem;
+  }
+
+  .form-section-title {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+    margin-top: 1.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .form-section-title:first-of-type { margin-top: 0; }
+
+  .form-section-title::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.9rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+
+  .form-group label {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0.02em;
+  }
+
+  .form-group input,
+  .form-group select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    padding: 9px 12px;
+    outline: none;
+    transition: all 0.2s;
+    width: 100%;
+  }
+
+  .form-group input:focus,
+  .form-group select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(79,127,255,0.1);
+  }
+
+  .form-group select option { background: var(--surface2); }
+
+  .predict-btn {
+    width: 100%;
+    margin-top: 1.5rem;
+    padding: 14px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    font-family: var(--display);
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .predict-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+    transform: translateX(-100%);
+    transition: transform 0.5s;
+  }
+
+  .predict-btn:hover { 
+    background: #3b6ef0; 
+    box-shadow: 0 4px 20px rgba(79,127,255,0.4);
+    transform: translateY(-1px);
+  }
+
+  .predict-btn:hover::before { transform: translateX(100%); }
+  .predict-btn:active { transform: translateY(0); }
+
+  /* RESULT PANEL */
+  .result-panel {
+    position: sticky;
+    top: 84px;
+  }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .result-header {
+    padding: 1.5rem;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .result-placeholder {
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    padding: 3rem 1rem;
+    text-align: center;
+  }
+
+  .result-placeholder .icon {
+    font-size: 2.5rem;
+    margin-bottom: 0.8rem;
+    opacity: 0.4;
+  }
+
+  .risk-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 16px;
+    border-radius: 100px;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.8rem;
+  }
+
+  .risk-badge .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    animation: pulse 1.5s ease infinite;
+  }
+
+  .result-prob {
+    font-family: var(--display);
+    font-size: 3.5rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    margin-bottom: 0.3rem;
+  }
+
+  .result-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+  }
+
+  .recommendation-box {
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    display: inline-block;
+  }
+
+  .result-body { padding: 1.2rem 1.5rem; }
+
+  .gauge-container {
+    margin: 0.8rem 0 1.2rem;
+    position: relative;
+  }
+
+  .gauge-track {
+    height: 8px;
+    background: var(--surface2);
+    border-radius: 100px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .gauge-fill {
+    height: 100%;
+    border-radius: 100px;
+    transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .gauge-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  .risk-factors-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .risk-factor-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  .risk-factor-item::before {
+    content: '⚠';
+    color: var(--yellow);
+    flex-shrink: 0;
+    font-size: 0.7rem;
+    margin-top: 1px;
+  }
+
+  .no-factors {
+    font-size: 0.78rem;
+    color: var(--green);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .result-section-label {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    margin-bottom: 0.6rem;
+    margin-top: 1rem;
+  }
+
+  /* SPINNER */
+  .spinner {
+    width: 20px; height: 20px;
+    border: 2px solid rgba(255,255,255,0.2);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ABOUT PAGE */
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .flow-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .flow-step {
+    display: flex;
+    gap: 1rem;
+    position: relative;
+  }
+
+  .step-left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  .step-num {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .step-line {
+    width: 1px;
+    flex: 1;
+    background: var(--border);
+    margin: 4px 0;
+    min-height: 20px;
+  }
+
+  .flow-step:last-child .step-line { display: none; }
+
+  .step-content {
+    padding-bottom: 1.2rem;
+    padding-top: 4px;
+  }
+
+  .step-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 3px;
+  }
+
+  .step-desc {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .tech-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    margin: 3px;
+  }
+
+  /* UTILITY */
+  .text-green { color: var(--green); }
+  .text-yellow { color: var(--yellow); }
+  .text-red { color: var(--red); }
+  .text-blue { color: var(--accent); }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 1rem 0;
+  }
+
+  /* LOADING STATE */
+  .loading-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 1rem;
+    z-index: 1000;
+    transition: opacity 0.4s;
+  }
+
+  .loading-overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .loading-logo {
+    font-family: var(--display);
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  .loading-bar-track {
+    width: 200px;
+    height: 2px;
+    background: var(--surface2);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+
+  .loading-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 100px;
+    animation: loadingProgress 1.5s ease forwards;
+  }
+
+  @keyframes loadingProgress {
+    0% { width: 0%; }
+    100% { width: 100%; }
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+    .predict-layout { grid-template-columns: 1fr; }
+    .result-panel { position: static; }
+    .grid-2, .grid-3, .about-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-logo">CreditSense <span style="color:var(--accent)">AI</span></div>
+  <div style="color:var(--text-muted);font-size:0.8rem;font-family:var(--mono)">Initializing ML Model...</div>
+  <div class="loading-bar-track"><div class="loading-bar-fill"></div></div>
+</div>
+
+<nav>
+  <div class="nav-logo">
+    <div class="dot"></div>
+    CreditSense <span style="color:var(--accent)">AI</span>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchPage('dashboard')">Dashboard</button>
+    <button class="nav-tab" onclick="switchPage('predict')">Predict</button>
+    <button class="nav-tab" onclick="switchPage('about')">About</button>
+  </div>
+  <div class="nav-badge">● LIVE</div>
+</nav>
+
+<main>
+
+  <!-- ==================== DASHBOARD PAGE ==================== -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header">
+      <div class="tag">📊 ML Analytics Dashboard</div>
+      <h1>Credit Risk <span style="color:var(--accent)">Intelligence</span></h1>
+      <p>Real-time model performance metrics and dataset insights</p>
+    </div>
+
+    <!-- STAT CARDS -->
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label">AUC-ROC Score</div>
+        <div class="stat-value text-green" id="d-auc">—</div>
+        <div class="stat-sub">Primary model metric</div>
+        <div class="stat-icon">📈</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Accuracy</div>
+        <div class="stat-value text-blue" id="d-acc">—</div>
+        <div class="stat-sub">Test set performance</div>
+        <div class="stat-icon">🎯</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">F1 Score</div>
+        <div class="stat-value text-yellow" id="d-f1">—</div>
+        <div class="stat-sub">Harmonic mean P/R</div>
+        <div class="stat-icon">⚖️</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Dataset Size</div>
+        <div class="stat-value" id="d-total">—</div>
+        <div class="stat-sub" id="d-default-rate">Default rate: —</div>
+        <div class="stat-icon">🗂️</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- MODEL COMPARISON -->
+      <div class="card">
+        <div class="card-title">Model Comparison <span>3 MODELS</span></div>
+        <table class="model-table">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Accuracy</th>
+              <th>AUC-ROC</th>
+              <th>F1</th>
+            </tr>
+          </thead>
+          <tbody id="model-table-body">
+            <tr><td colspan="4" style="text-align:center;color:var(--text-dim);font-size:0.8rem;padding:1rem">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- CONFUSION MATRIX -->
+      <div class="card">
+        <div class="card-title">Confusion Matrix <span>TEST SET</span></div>
+        <div class="cm-grid" id="cm-grid">
+          <div class="cm-cell cm-tp" style="padding:1rem">
+            <div class="cm-val" id="cm-tp">—</div>
+            <div class="cm-label">True Positive</div>
+          </div>
+          <div class="cm-cell cm-fp">
+            <div class="cm-val" id="cm-fp">—</div>
+            <div class="cm-label">False Positive</div>
+          </div>
+          <div class="cm-cell cm-fn">
+            <div class="cm-val" id="cm-fn">—</div>
+            <div class="cm-label">False Negative</div>
+          </div>
+          <div class="cm-cell cm-tn">
+            <div class="cm-val" id="cm-tn">—</div>
+            <div class="cm-label">True Negative</div>
+          </div>
+        </div>
+        <div style="margin-top:1rem;display:flex;gap:0.5rem;flex-wrap:wrap;justify-content:center">
+          <span class="tech-pill" style="color:var(--green)">🟢 TP: Correctly flagged default</span>
+          <span class="tech-pill" style="color:var(--accent)">🔵 TN: Correctly approved</span>
+          <span class="tech-pill" style="color:var(--yellow)">🟡 FP: False alarm</span>
+          <span class="tech-pill" style="color:var(--red)">🔴 FN: Missed default</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- FEATURE IMPORTANCE -->
+      <div class="card">
+        <div class="card-title">Feature Importance <span>RANDOM FOREST</span></div>
+        <div id="feature-importance-bars"></div>
+      </div>
+
+      <!-- ROC CURVE -->
+      <div class="card">
+        <div class="card-title">ROC Curve <span>AUC ANALYSIS</span></div>
+        <canvas id="rocCanvas" height="220"></canvas>
+        <div style="text-align:center;margin-top:0.8rem;font-family:var(--mono);font-size:0.72rem;color:var(--text-muted)">
+          AUC = <span id="roc-auc-label" class="text-blue">—</span> · Higher is better · Random baseline = 0.50
+        </div>
+      </div>
+    </div>
+
+    <!-- DATASET STATS -->
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-title">Avg Loan Amount</div>
+        <div style="font-family:var(--display);font-size:1.8rem;font-weight:800;color:var(--accent);letter-spacing:-0.03em" id="d-loan">—</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.3rem">Mean across dataset</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Avg Credit Score</div>
+        <div style="font-family:var(--display);font-size:1.8rem;font-weight:800;color:var(--yellow);letter-spacing:-0.03em" id="d-creditscore">—</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.3rem">FICO range 300–850</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Avg Annual Income</div>
+        <div style="font-family:var(--display);font-size:1.8rem;font-weight:800;color:var(--green);letter-spacing:-0.03em" id="d-income">—</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.3rem">Applicant population</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PREDICT PAGE ==================== -->
+  <div class="page" id="page-predict">
+    <div class="page-header">
+      <div class="tag">🤖 AI Prediction Engine</div>
+      <h1>Risk <span style="color:var(--accent)">Assessment</span></h1>
+      <p>Enter applicant details to get an instant credit risk prediction</p>
+    </div>
+
+    <div class="predict-layout">
+      <!-- FORM -->
+      <div class="form-card">
+        <div class="form-section-title">Personal Information</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Age (years)</label>
+            <input type="number" id="f-age" value="35" min="18" max="75" />
+          </div>
+          <div class="form-group">
+            <label>Annual Income ($)</label>
+            <input type="number" id="f-income" value="65000" />
+          </div>
+          <div class="form-group">
+            <label>Marital Status</label>
+            <select id="f-marital">
+              <option value="married">Married</option>
+              <option value="single">Single</option>
+              <option value="divorced">Divorced</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Housing</label>
+            <select id="f-housing">
+              <option value="own">Own</option>
+              <option value="rent">Rent</option>
+              <option value="free">Free</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-section-title">Employment</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Employment Status</label>
+            <select id="f-employment">
+              <option value="employed">Employed</option>
+              <option value="self_employed">Self-Employed</option>
+              <option value="unemployed">Unemployed</option>
+              <option value="retired">Retired</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Years Employed</label>
+            <input type="number" id="f-emp-years" value="5" min="0" max="40" step="0.5" />
+          </div>
+        </div>
+
+        <div class="form-section-title">Loan Details</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Loan Amount ($)</label>
+            <input type="number" id="f-loan" value="15000" />
+          </div>
+          <div class="form-group">
+            <label>Duration (months)</label>
+            <select id="f-duration">
+              <option value="12">12 months</option>
+              <option value="24">24 months</option>
+              <option value="36" selected>36 months</option>
+              <option value="48">48 months</option>
+              <option value="60">60 months</option>
+              <option value="72">72 months</option>
+              <option value="84">84 months</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Purpose</label>
+            <select id="f-purpose">
+              <option value="car">Car</option>
+              <option value="furniture">Furniture</option>
+              <option value="education">Education</option>
+              <option value="business">Business</option>
+              <option value="home_improvement">Home Improvement</option>
+              <option value="personal">Personal</option>
+              <option value="medical">Medical</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Debt-to-Income Ratio</label>
+            <input type="number" id="f-dti" value="0.25" min="0" max="1" step="0.01" />
+          </div>
+        </div>
+
+        <div class="form-section-title">Credit History</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Credit Score (300–850)</label>
+            <input type="number" id="f-creditscore" value="680" min="300" max="850" />
+          </div>
+          <div class="form-group">
+            <label>Number of Credit Lines</label>
+            <input type="number" id="f-creditlines" value="4" min="0" max="20" />
+          </div>
+          <div class="form-group">
+            <label>Number of Delinquencies</label>
+            <input type="number" id="f-delinquencies" value="0" min="0" max="10" />
+          </div>
+          <div class="form-group">
+            <label>Savings Balance ($)</label>
+            <input type="number" id="f-savings" value="8000" />
+          </div>
+          <div class="form-group">
+            <label>Checking Balance ($)</label>
+            <input type="number" id="f-checking" value="3000" />
+          </div>
+        </div>
+
+        <button class="predict-btn" id="predictBtn" onclick="runPrediction()">
+          Analyze Credit Risk →
+        </button>
+      </div>
+
+      <!-- RESULT PANEL -->
+      <div class="result-panel">
+        <div class="result-card" id="resultCard">
+          <div class="result-placeholder" id="resultPlaceholder">
+            <div class="icon">🏦</div>
+            <div style="font-weight:600;color:var(--text-muted);margin-bottom:0.4rem">Ready to Analyze</div>
+            <div style="color:var(--text-dim);font-size:0.78rem">Fill in applicant details and click <br>Analyze Credit Risk</div>
+          </div>
+          <div id="resultContent" style="display:none">
+            <!-- injected by JS -->
+          </div>
+        </div>
+
+        <!-- QUICK PRESETS -->
+        <div class="card" style="margin-top:1rem">
+          <div class="card-title">Quick Presets</div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <button onclick="loadPreset('good')" style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);color:var(--green);border-radius:8px;padding:9px 14px;cursor:pointer;font-family:var(--sans);font-size:0.8rem;text-align:left;transition:all 0.2s" onmouseover="this.style.background='rgba(16,185,129,0.18)'" onmouseout="this.style.background='rgba(16,185,129,0.1)'">
+              ✅ Low Risk Applicant
+            </button>
+            <button onclick="loadPreset('medium')" style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.2);color:var(--yellow);border-radius:8px;padding:9px 14px;cursor:pointer;font-family:var(--sans);font-size:0.8rem;text-align:left;transition:all 0.2s" onmouseover="this.style.background='rgba(245,158,11,0.18)'" onmouseout="this.style.background='rgba(245,158,11,0.1)'">
+              ⚠️ Medium Risk Applicant
+            </button>
+            <button onclick="loadPreset('bad')" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);color:var(--red);border-radius:8px;padding:9px 14px;cursor:pointer;font-family:var(--sans);font-size:0.8rem;text-align:left;transition:all 0.2s" onmouseover="this.style.background='rgba(239,68,68,0.18)'" onmouseout="this.style.background='rgba(239,68,68,0.1)'">
+              ❌ High Risk Applicant
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ABOUT PAGE ==================== -->
+  <div class="page" id="page-about">
+    <div class="page-header">
+      <div class="tag">📖 Project Documentation</div>
+      <h1>About This <span style="color:var(--accent)">Project</span></h1>
+      <p>Machine Learning pipeline for credit risk prediction using ensemble methods</p>
+    </div>
+
+    <div class="about-grid">
+      <div class="card">
+        <div class="card-title">ML Pipeline</div>
+        <div class="flow-steps">
+          <div class="flow-step">
+            <div class="step-left"><div class="step-num">01</div><div class="step-line"></div></div>
+            <div class="step-content">
+              <div class="step-title">Data Generation & Collection</div>
+              <div class="step-desc">Synthetic dataset of 1,500 credit applicants with 15 features including demographic, financial, and credit history variables.</div>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="step-left"><div class="step-num">02</div><div class="step-line"></div></div>
+            <div class="step-content">
+              <div class="step-title">Preprocessing & Feature Engineering</div>
+              <div class="step-desc">Label encoding for categorical variables, StandardScaler normalization, and 80/20 stratified train-test split.</div>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="step-left"><div class="step-num">03</div><div class="step-line"></div></div>
+            <div class="step-content">
+              <div class="step-title">Model Training & Selection</div>
+              <div class="step-desc">Three models trained: Logistic Regression, Random Forest (150 trees), and Gradient Boosting. Best selected by AUC-ROC.</div>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="step-left"><div class="step-num">04</div><div class="step-line"></div></div>
+            <div class="step-content">
+              <div class="step-title">Evaluation & Validation</div>
+              <div class="step-desc">5-fold cross-validation, confusion matrix, ROC curve, precision-recall analysis, and feature importance via SHAP-like attribution.</div>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="step-left"><div class="step-num">05</div><div class="step-line"></div></div>
+            <div class="step-content">
+              <div class="step-title">Deployment & API</div>
+              <div class="step-desc">Model serialized with joblib, served via Flask REST API with CORS, integrated with this interactive frontend dashboard.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" style="margin-bottom:1.2rem">
+          <div class="card-title">Tech Stack</div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:1rem">
+            <span class="tech-pill">🐍 Python 3.12</span>
+            <span class="tech-pill">🧠 scikit-learn</span>
+            <span class="tech-pill">🌐 Flask</span>
+            <span class="tech-pill">🔢 NumPy</span>
+            <span class="tech-pill">🐼 Pandas</span>
+            <span class="tech-pill">💾 joblib</span>
+            <span class="tech-pill">🎨 HTML/CSS/JS</span>
+            <span class="tech-pill">🔵 Flask-CORS</span>
+          </div>
+
+          <div class="card-title" style="margin-top:1rem">Models Used</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--surface2);border-radius:9px;border:1px solid var(--border)">
+              <div>
+                <div style="font-size:0.82rem;font-weight:600">Logistic Regression</div>
+                <div style="font-size:0.72rem;color:var(--text-muted)">Linear decision boundary</div>
+              </div>
+              <span class="best-badge">BEST</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--surface2);border-radius:9px;border:1px solid var(--border)">
+              <div>
+                <div style="font-size:0.82rem;font-weight:600">Random Forest</div>
+                <div style="font-size:0.72rem;color:var(--text-muted)">150 trees, max depth 10</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--surface2);border-radius:9px;border:1px solid var(--border)">
+              <div>
+                <div style="font-size:0.82rem;font-weight:600">Gradient Boosting</div>
+                <div style="font-size:0.72rem;color:var(--text-muted)">150 estimators, lr=0.1</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Key Features</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="font-size:0.82rem;display:flex;gap:8px;align-items:flex-start">
+              <span>💡</span><span><strong>Risk Tiering</strong> — 4-level risk classification: Low, Medium, High, Very High with actionable recommendations</span>
+            </div>
+            <div style="font-size:0.82rem;display:flex;gap:8px;align-items:flex-start">
+              <span>🔍</span><span><strong>Explainability</strong> — Feature importance from Random Forest identifies key decision drivers</span>
+            </div>
+            <div style="font-size:0.82rem;display:flex;gap:8px;align-items:flex-start">
+              <span>📊</span><span><strong>Live Dashboard</strong> — Real-time ROC curve, confusion matrix, and model comparison</span>
+            </div>
+            <div style="font-size:0.82rem;display:flex;gap:8px;align-items:flex-start">
+              <span>⚡</span><span><strong>REST API</strong> — Flask backend supports single & batch predictions</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+const API = 'http://localhost:5000/api';
+let metricsData = null;
+
+// ========== PAGE NAVIGATION ==========
+function switchPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ========== LOAD METRICS ==========
+async function loadMetrics() {
+  try {
+    const res = await fetch(`${API}/metrics`);
+    const data = await res.json();
+    metricsData = data;
+    populateDashboard(data);
+  } catch(e) {
+    console.warn('API not running, using demo data');
+    useDemoData();
+  }
+  setTimeout(() => {
+    document.getElementById('loadingOverlay').classList.add('hidden');
+  }, 1600);
+}
+
+function useDemoData() {
+  const demo = {
+    best_model: 'Logistic Regression',
+    best_model_metrics: { accuracy: 0.8833, auc_roc: 0.9437, f1_score: 0.7586, cv_mean: 0.9380, cv_std: 0.0120 },
+    model_comparison: {
+      'Logistic Regression': { accuracy: 0.8833, auc_roc: 0.9437, f1_score: 0.7586 },
+      'Random Forest': { accuracy: 0.8967, auc_roc: 0.9236, f1_score: 0.7801 },
+      'Gradient Boosting': { accuracy: 0.8567, auc_roc: 0.9171, f1_score: 0.7114 }
+    },
+    confusion_matrix: [[234, 16], [19, 31]],
+    roc_curve: {
+      fpr: Array.from({length: 50}, (_, i) => i/49),
+      tpr: Array.from({length: 50}, (_, i) => Math.min(1, Math.pow(i/49, 0.3)))
+    },
+    feature_importance: {
+      'credit_score': 0.1823, 'debt_to_income_ratio': 0.1540, 'income': 0.1234,
+      'loan_amount': 0.1102, 'savings_balance': 0.0934, 'num_delinquencies': 0.0812,
+      'employment_years': 0.0690, 'age': 0.0534, 'checking_balance': 0.0489,
+      'employment_status': 0.0420
+    },
+    dataset_stats: { total_records: 1500, default_rate: 0.256, avg_loan_amount: 14800, avg_credit_score: 668, avg_income: 72000 },
+    categorical_values: {
+      employment_status: ['employed', 'self_employed', 'unemployed', 'retired'],
+      purpose: ['car', 'furniture', 'education', 'business', 'home_improvement', 'personal', 'medical'],
+      housing: ['own', 'rent', 'free'],
+      marital_status: ['married', 'single', 'divorced']
+    }
+  };
+  metricsData = demo;
+  populateDashboard(demo);
+}
+
+function populateDashboard(data) {
+  const m = data.best_model_metrics;
+  const ds = data.dataset_stats;
+
+  document.getElementById('d-auc').textContent = (m.auc_roc * 100).toFixed(1) + '%';
+  document.getElementById('d-acc').textContent = (m.accuracy * 100).toFixed(1) + '%';
+  document.getElementById('d-f1').textContent = m.f1_score.toFixed(4);
+  document.getElementById('d-total').textContent = ds.total_records.toLocaleString();
+  document.getElementById('d-default-rate').textContent = `Default rate: ${(ds.default_rate * 100).toFixed(1)}%`;
+  document.getElementById('d-loan').textContent = '$' + ds.avg_loan_amount.toLocaleString();
+  document.getElementById('d-creditscore').textContent = ds.avg_credit_score;
+  document.getElementById('d-income').textContent = '$' + ds.avg_income.toLocaleString();
+  document.getElementById('roc-auc-label').textContent = m.auc_roc.toFixed(4);
+
+  // Model comparison table
+  const best = data.best_model;
+  const tbody = document.getElementById('model-table-body');
+  tbody.innerHTML = Object.entries(data.model_comparison).map(([name, stats]) => `
+    <tr>
+      <td class="model-name">
+        ${name} ${name === best ? '<span class="best-badge">Best</span>' : ''}
+      </td>
+      <td>${(stats.accuracy * 100).toFixed(2)}%</td>
+      <td>${stats.auc_roc.toFixed(4)}</td>
+      <td>${stats.f1_score.toFixed(4)}</td>
+    </tr>
+  `).join('');
+
+  // Confusion matrix
+  const cm = data.confusion_matrix;
+  document.getElementById('cm-tp').textContent = cm[1][1];
+  document.getElementById('cm-fp').textContent = cm[0][1];
+  document.getElementById('cm-fn').textContent = cm[1][0];
+  document.getElementById('cm-tn').textContent = cm[0][0];
+
+  // Feature importance bars
+  const fiDiv = document.getElementById('feature-importance-bars');
+  const topFeatures = Object.entries(data.feature_importance).slice(0, 8);
+  const maxVal = Math.max(...topFeatures.map(([,v]) => v));
+  fiDiv.innerHTML = topFeatures.map(([name, val]) => {
+    const pct = (val / maxVal * 100).toFixed(1);
+    const displayName = name.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    return `
+      <div class="bar-container">
+        <div class="bar-header">
+          <span class="bar-name">${displayName}</span>
+          <span class="bar-val">${(val * 100).toFixed(2)}%</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width: 0%" data-target="${pct}"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  setTimeout(() => {
+    document.querySelectorAll('.bar-fill').forEach(b => {
+      b.style.width = b.dataset.target + '%';
+    });
+  }, 100);
+
+  // ROC Curve
+  drawROC(data.roc_curve.fpr, data.roc_curve.tpr, m.auc_roc);
+}
+
+function drawROC(fpr, tpr, auc) {
+  const canvas = document.getElementById('rocCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.parentElement.clientWidth - 56;
+  canvas.width = W;
+  canvas.height = 220;
+  const pad = { top: 16, right: 16, bottom: 36, left: 44 };
+  const pw = W - pad.left - pad.right;
+  const ph = canvas.height - pad.top - pad.bottom;
+
+  ctx.clearRect(0, 0, W, canvas.height);
+
+  // Background
+  ctx.fillStyle = '#181c24';
+  ctx.roundRect(0, 0, W, canvas.height, 8);
+  ctx.fill();
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 5; i++) {
+    const x = pad.left + pw * i / 5;
+    const y = pad.top + ph * i / 5;
+    ctx.beginPath(); ctx.moveTo(x, pad.top); ctx.lineTo(x, pad.top + ph); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + pw, y); ctx.stroke();
+  }
+
+  // Diagonal baseline
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.setLineDash([5, 5]);
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pad.left, pad.top + ph);
+  ctx.lineTo(pad.left + pw, pad.top);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Area under curve
+  ctx.beginPath();
+  ctx.moveTo(pad.left, pad.top + ph);
+  fpr.forEach((x, i) => {
+    const cx = pad.left + x * pw;
+    const cy = pad.top + (1 - tpr[i]) * ph;
+    ctx.lineTo(cx, cy);
+  });
+  ctx.lineTo(pad.left + pw, pad.top + ph);
+  ctx.closePath();
+  const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + ph);
+  grad.addColorStop(0, 'rgba(79,127,255,0.25)');
+  grad.addColorStop(1, 'rgba(79,127,255,0.02)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // ROC line
+  ctx.beginPath();
+  ctx.strokeStyle = '#4f7fff';
+  ctx.lineWidth = 2.5;
+  ctx.lineJoin = 'round';
+  fpr.forEach((x, i) => {
+    const cx = pad.left + x * pw;
+    const cy = pad.top + (1 - tpr[i]) * ph;
+    i === 0 ? ctx.moveTo(cx, cy) : ctx.lineTo(cx, cy);
+  });
+  ctx.stroke();
+
+  // Labels
+  ctx.fillStyle = 'rgba(107,115,128,0.8)';
+  ctx.font = '10px DM Mono, monospace';
+  ctx.textAlign = 'center';
+  ['0.0', '0.2', '0.4', '0.6', '0.8', '1.0'].forEach((l, i) => {
+    ctx.fillText(l, pad.left + pw * i / 5, pad.top + ph + 18);
+  });
+  ctx.textAlign = 'right';
+  ['1.0', '0.8', '0.6', '0.4', '0.2', '0.0'].forEach((l, i) => {
+    ctx.fillText(l, pad.left - 6, pad.top + ph * i / 5 + 4);
+  });
+
+  // AUC label
+  ctx.fillStyle = '#4f7fff';
+  ctx.font = 'bold 11px DM Mono, monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText(`AUC = ${auc.toFixed(4)}`, pad.left + 10, pad.top + 20);
+}
+
+// ========== PREDICTION ==========
+async function runPrediction() {
+  const btn = document.getElementById('predictBtn');
+  btn.innerHTML = '<span class="spinner"></span>Analyzing...';
+  btn.disabled = true;
+
+  const payload = {
+    age: +document.getElementById('f-age').value,
+    income: +document.getElementById('f-income').value,
+    employment_years: +document.getElementById('f-emp-years').value,
+    employment_status: document.getElementById('f-employment').value,
+    loan_amount: +document.getElementById('f-loan').value,
+    loan_duration_months: +document.getElementById('f-duration').value,
+    purpose: document.getElementById('f-purpose').value,
+    credit_score: +document.getElementById('f-creditscore').value,
+    num_credit_lines: +document.getElementById('f-creditlines').value,
+    num_delinquencies: +document.getElementById('f-delinquencies').value,
+    debt_to_income_ratio: +document.getElementById('f-dti').value,
+    savings_balance: +document.getElementById('f-savings').value,
+    checking_balance: +document.getElementById('f-checking').value,
+    housing: document.getElementById('f-housing').value,
+    marital_status: document.getElementById('f-marital').value
+  };
+
+  try {
+    const res = await fetch(`${API}/predict`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const result = await res.json();
+    showResult(result);
+  } catch(e) {
+    // Demo mode - simulate result
+    const prob = Math.random() * 0.8;
+    const demo = simulateResult(payload, prob);
+    showResult(demo);
+  }
+
+  btn.innerHTML = 'Analyze Credit Risk →';
+  btn.disabled = false;
+}
+
+function simulateResult(data, overrideProb) {
+  let prob = overrideProb ?? 0;
+  if (data.credit_score < 580) prob += 0.3;
+  else if (data.credit_score > 720) prob -= 0.2;
+  if (data.employment_status === 'unemployed') prob += 0.25;
+  if (data.num_delinquencies > 2) prob += 0.2;
+  if (data.debt_to_income_ratio > 0.5) prob += 0.15;
+  prob = Math.max(0.02, Math.min(0.95, prob + Math.random() * 0.05));
+
+  const tier = prob < 0.20 ? 'LOW' : prob < 0.45 ? 'MEDIUM' : prob < 0.70 ? 'HIGH' : 'VERY HIGH';
+  const rec = prob < 0.20 ? 'APPROVE' : prob < 0.45 ? 'REVIEW' : prob < 0.70 ? 'CONDITIONAL' : 'DECLINE';
+  const msg = prob < 0.20 ? 'Strong creditworthiness. Recommend full approval at standard rates.' :
+              prob < 0.45 ? 'Moderate risk profile. Consider approval with adjusted terms.' :
+              prob < 0.70 ? 'High risk detected. Requires collateral or co-signer before approval.' :
+              'Very high default probability. Does not meet minimum criteria.';
+  const riskFactors = [];
+  if (data.credit_score < 580) riskFactors.push('Poor credit score');
+  if (data.num_delinquencies > 2) riskFactors.push('Multiple delinquencies on record');
+  if (data.debt_to_income_ratio > 0.5) riskFactors.push('High debt-to-income ratio');
+  if (data.employment_status === 'unemployed') riskFactors.push('Currently unemployed');
+
+  return {
+    default_probability: prob,
+    no_default_probability: 1 - prob,
+    risk_tier: tier,
+    risk_color: tier === 'LOW' ? '#10b981' : tier === 'MEDIUM' ? '#f59e0b' : '#ef4444',
+    recommendation: rec,
+    message: msg,
+    risk_factors: riskFactors
+  };
+}
+
+function showResult(result) {
+  document.getElementById('resultPlaceholder').style.display = 'none';
+  const rc = document.getElementById('resultContent');
+  rc.style.display = 'block';
+
+  const prob = result.default_probability;
+  const color = result.risk_color;
+  const tierColors = { 'LOW': 'var(--green)', 'MEDIUM': 'var(--yellow)', 'HIGH': 'var(--red)', 'VERY HIGH': '#7f1d1d' };
+  const tierC = tierColors[result.risk_tier] || color;
+
+  const recBg = {
+    'APPROVE': 'rgba(16,185,129,0.15)',
+    'REVIEW': 'rgba(245,158,11,0.15)',
+    'CONDITIONAL': 'rgba(239,68,68,0.15)',
+    'DECLINE': 'rgba(127,29,29,0.2)'
+  };
+
+  const factorsHTML = result.risk_factors && result.risk_factors.length > 0
+    ? `<ul class="risk-factors-list">${result.risk_factors.map(f => `<li class="risk-factor-item">${f}</li>`).join('')}</ul>`
+    : `<div class="no-factors">✅ No significant risk factors identified</div>`;
+
+  rc.innerHTML = `
+    <div class="result-header">
+      <div class="risk-badge" style="background:${color}22;color:${color};border:1px solid ${color}44">
+        <div class="dot" style="background:${color}"></div>
+        ${result.risk_tier} RISK
+      </div>
+      <div class="result-prob" style="color:${color}">${(prob * 100).toFixed(1)}%</div>
+      <div class="result-label">Default Probability</div>
+      <div class="recommendation-box" style="background:${recBg[result.recommendation]};color:${tierC};border:1px solid ${color}33">
+        ${result.recommendation}
+      </div>
+    </div>
+    <div class="result-body">
+      <div class="result-section-label">Risk Gauge</div>
+      <div class="gauge-container">
+        <div class="gauge-track">
+          <div class="gauge-fill" id="gaugeFill" style="width:0%;background:linear-gradient(90deg,var(--green),var(--yellow),var(--red))"></div>
+        </div>
+        <div class="gauge-labels">
+          <span>0%</span><span>LOW</span><span>MED</span><span>HIGH</span><span>100%</span>
+        </div>
+      </div>
+
+      <div class="result-section-label">Analyst Note</div>
+      <div style="font-size:0.78rem;color:var(--text-muted);line-height:1.6;margin-bottom:1rem;padding:10px 12px;background:var(--surface2);border-radius:8px;border:1px solid var(--border)">
+        ${result.message}
+      </div>
+
+      <div class="result-section-label">Risk Factors</div>
+      ${factorsHTML}
+
+      <div class="divider"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-family:var(--mono);font-size:0.72rem">
+        <div style="padding:8px 10px;background:var(--surface2);border-radius:7px;border:1px solid var(--border)">
+          <div style="color:var(--text-dim);margin-bottom:2px">P(default)</div>
+          <div style="color:var(--red)">${(prob * 100).toFixed(2)}%</div>
+        </div>
+        <div style="padding:8px 10px;background:var(--surface2);border-radius:7px;border:1px solid var(--border)">
+          <div style="color:var(--text-dim);margin-bottom:2px">P(no default)</div>
+          <div style="color:var(--green)">${((1 - prob) * 100).toFixed(2)}%</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  setTimeout(() => {
+    const gf = document.getElementById('gaugeFill');
+    if (gf) gf.style.width = Math.min(prob * 100, 100) + '%';
+  }, 50);
+}
+
+// ========== PRESETS ==========
+function loadPreset(type) {
+  const presets = {
+    good: { age: 42, income: 95000, empYears: 12, employment: 'employed', loan: 12000, duration: 36, purpose: 'car', credit: 760, lines: 6, delinquencies: 0, dti: 0.12, savings: 25000, checking: 8000, housing: 'own', marital: 'married' },
+    medium: { age: 30, income: 48000, empYears: 3, employment: 'employed', loan: 20000, duration: 48, purpose: 'personal', credit: 620, lines: 3, delinquencies: 1, dti: 0.42, savings: 2000, checking: 1200, housing: 'rent', marital: 'single' },
+    bad: { age: 26, income: 28000, empYears: 0.5, employment: 'self_employed', loan: 35000, duration: 60, purpose: 'business', credit: 510, lines: 2, delinquencies: 4, dti: 0.75, savings: 400, checking: 200, housing: 'rent', marital: 'divorced' }
+  };
+
+  const p = presets[type];
+  document.getElementById('f-age').value = p.age;
+  document.getElementById('f-income').value = p.income;
+  document.getElementById('f-emp-years').value = p.empYears;
+  document.getElementById('f-employment').value = p.employment;
+  document.getElementById('f-loan').value = p.loan;
+  document.getElementById('f-duration').value = p.duration;
+  document.getElementById('f-purpose').value = p.purpose;
+  document.getElementById('f-creditscore').value = p.credit;
+  document.getElementById('f-creditlines').value = p.lines;
+  document.getElementById('f-delinquencies').value = p.delinquencies;
+  document.getElementById('f-dti').value = p.dti;
+  document.getElementById('f-savings').value = p.savings;
+  document.getElementById('f-checking').value = p.checking;
+  document.getElementById('f-housing').value = p.housing;
+  document.getElementById('f-marital').value = p.marital;
+}
+
+// ========== INIT ==========
+loadMetrics();
+</script>
+</body>
+</html>
